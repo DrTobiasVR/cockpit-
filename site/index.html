@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>LinkedIn Cockpit</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: #f6f7f9; color: #1a1d21; font-size: 14px; line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  h1 { font-size: 19px; margin: 0 0 2px; }
+  .sub { color: #5f6673; font-size: 12.5px; }
+  .tabs { display: flex; gap: 8px; margin: 14px 0 18px; }
+  .tab {
+    border: 1px solid #ccd2da; background: #fff; color: #2d3440;
+    border-radius: 999px; padding: 7px 16px; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .tab.active { background: #1d4fd7; border-color: #1d4fd7; color: #fff; }
+  .pill { background: #eef1f5; border-radius: 999px; padding: 3px 10px; font-weight: 600; color: #2d3440; font-size: 12px; }
+  .pill.count { background: #fff0d6; color: #8a5a00; }
+  .pill.livecount { background: #e3edff; color: #1d4fd7; }
+  h2 { font-size: 15px; margin: 24px 0 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .card {
+    background: #fff; border: 1px solid #e3e6ea; border-radius: 10px;
+    padding: 15px 16px; margin-bottom: 12px;
+    box-shadow: 0 1px 2px rgba(20,24,30,.04);
+  }
+  .card.emailed { border-color: #9fc2e8; background: #f5f9fd; }
+  .card.pendingcard { border-left: 4px solid #f0a72e; }
+  .card.emailed.pendingcard { border-left-color: #2e7fd7; }
+  .card-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .name { font-size: 15.5px; font-weight: 700; }
+  .name a { color: #1a1d21; text-decoration: none; }
+  .stage {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+    border-radius: 5px; padding: 2px 7px;
+  }
+  .stage.opening { background: #fff5d6; color: #8a6d00; }
+  .stage.chatting { background: #e0f5e6; color: #17753a; }
+  .stage.qualified { background: #e3edff; color: #1d4fd7; }
+  .stage.discovery { background: #ece4ff; color: #6636cc; }
+  .stage.closing { background: #f6e4ff; color: #9a2fc4; }
+  .stage.other { background: #eef1f5; color: #5f6673; }
+  .when { color: #8a91a0; font-size: 12px; margin-left: auto; }
+  .headline { color: #5f6673; font-size: 12.5px; margin: 2px 0 10px; }
+  .label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #8a91a0; margin-bottom: 4px; }
+  .theirmsg {
+    background: #f2f4f7; border-radius: 8px; padding: 9px 12px; margin-bottom: 12px;
+    color: #3a4150; font-style: italic; white-space: pre-wrap;
+  }
+  .draft {
+    background: #f4f9f4; border: 1px solid #cfe6d2; border-radius: 8px;
+    padding: 11px 13px; white-space: pre-wrap; color: #1d3a24;
+  }
+  textarea.draftedit {
+    width: 100%; min-height: 110px; resize: vertical;
+    background: #fffdf5; border: 1px solid #e6d9a8; border-radius: 8px;
+    padding: 11px 13px; color: #1a1d21; font: inherit; line-height: 1.45;
+  }
+  textarea.draftedit:focus { outline: 2px solid #1d4fd7; border-color: #1d4fd7; }
+  .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+  .btn {
+    display: inline-block; font-size: 12.5px; font-weight: 600; text-decoration: none;
+    border-radius: 7px; padding: 7px 13px; border: 1px solid #ccd2da; color: #2d3440; background: #fff;
+    cursor: pointer;
+  }
+  .btn.primary { background: #1d4fd7; border-color: #1d4fd7; color: #fff; }
+  .btn.approve { background: #1d8a43; border-color: #1d8a43; color: #fff; }
+  .btn.dismiss { color: #8a4444; }
+  .okmark { color: #1d6fb0; font-weight: 600; font-size: 12.5px; }
+  .tags { margin-top: 10px; }
+  .tag { display: inline-block; font-size: 11px; background: #eef1f5; color: #5f6673; border-radius: 4px; padding: 1px 6px; margin: 0 4px 4px 0; }
+  .empty, .loading, .errbox {
+    background: #fff; border: 1px dashed #ccd2da; border-radius: 10px;
+    padding: 26px 20px; text-align: center; color: #5f6673;
+  }
+  .errbox { border-color: #e6b3b3; color: #a33; }
+  .notice {
+    background: #eef4ff; border: 1px solid #c8daf7; border-radius: 10px;
+    padding: 10px 14px; font-size: 12.5px; color: #274b8f; margin-bottom: 16px;
+  }
+  /* prospects */
+  .summary-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+  .stat { background: #fff; border: 1px solid #e8e8e3; border-radius: 12px; padding: 10px 14px; min-width: 86px; }
+  .stat .n { font-size: 20px; font-weight: 680; line-height: 1; }
+  .stat .l { font-size: 11px; color: #8a8a82; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .stat.t1 .n { color: #b42318; } .stat.t2 .n { color: #b54708; }
+  .stat.t3 .n { color: #5925dc; } .stat.t4 .n { color: #027a48; }
+  .pcard { display: flex; gap: 12px; align-items: flex-start; }
+  .rank { font-size: 13px; font-weight: 700; color: #b9b9b1; width: 22px; flex-shrink: 0; padding-top: 2px; }
+  .pbody { flex: 1; min-width: 0; }
+  .tier-badge { font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; }
+  .tier-1 { background: #fef3f2; color: #b42318; } .tier-2 { background: #fff6ed; color: #b54708; }
+  .tier-3 { background: #f4f3ff; color: #5925dc; } .tier-4 { background: #ecfdf3; color: #027a48; }
+  .reason { font-size: 13.5px; color: #33332f; margin: 9px 0 0; line-height: 1.45; }
+  .meta { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 10px; font-size: 12px; color: #8a8a82; }
+  .chip { background: #f2f2ee; border-radius: 6px; padding: 2px 7px; font-size: 11px; color: #5c5c56; }
+  .chip.hot { background: #fef3f2; color: #b42318; }
+  .chip.warm { background: #fff6ed; color: #b54708; }
+  .chip.draft { background: #f4f3ff; color: #5925dc; }
+  .preview { font-size: 12.5px; color: #76766f; font-style: italic; margin-top: 8px; line-height: 1.4; border-left: 2px solid #e8e8e3; padding-left: 10px; }
+  .open-btn { flex-shrink: 0; align-self: center; background: #1c1c1a; color: #fff; text-decoration: none; font-size: 12.5px; font-weight: 600; padding: 8px 14px; border-radius: 9px; white-space: nowrap; }
+  .section-label { font-size: 12px; font-weight: 700; color: #8a8a82; text-transform: uppercase; letter-spacing: 0.05em; margin: 20px 0 10px; }
+  .footnote { font-size: 11.5px; color: #a0a099; margin-top: 22px; line-height: 1.5; }
+  @media (max-width: 560px) {
+    .pcard { flex-direction: column; }
+    .open-btn { align-self: stretch; text-align: center; }
+    .when { margin-left: 0; width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>LinkedIn Cockpit</h1>
+  <div class="sub" id="updated">Loading…</div>
+  <div class="tabs">
+    <button class="tab active" id="tab-drafts" onclick="showTab('drafts')">Draft review <span id="tabcount"></span></button>
+    <button class="tab" id="tab-prospects" onclick="showTab('prospects')">Hot prospects</button>
+  </div>
+
+  <div id="pane-drafts">
+    <div class="notice">Approving here opens a pre-filled email to yourself. Edit the draft first if you like, then hit <b>Send</b> in your mail app. Your Mac picks approvals up regularly (7:00 to 22:00 UK, hourly) and saves them into LinkNinja for the VA.</div>
+    <h2>Awaiting your approval <span class="pill count" id="pendingcount">0</span> <span class="pill" id="runlabel" style="display:none"></span></h2>
+    <div id="pending"><div class="loading">Loading…</div></div>
+    <h2>Already in LinkNinja <span class="pill livecount" id="livecount">…</span></h2>
+    <div class="sub" style="margin-bottom:10px">Drafts saved in LinkNinja on active threads, as of the last refresh.</div>
+    <div id="live"></div>
+  </div>
+
+  <div id="pane-prospects" style="display:none">
+    <div class="summary-bar" id="summary" style="display:none">
+      <div class="stat t1"><div class="n" id="c1">0</div><div class="l">Buying signal</div></div>
+      <div class="stat t2"><div class="n" id="c2">0</div><div class="l">Clear pain</div></div>
+      <div class="stat t3"><div class="n" id="c3">0</div><div class="l">Draft ready</div></div>
+      <div class="stat t4"><div class="n" id="c4">0</div><div class="l">Active chat</div></div>
+    </div>
+    <div id="content"><div class="loading">Loading…</div></div>
+    <p class="footnote" id="foot" style="display:none"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+var APPROVE_EMAIL = "me@coachtobias.com";
+var LS_EMAILED = "lnr_emailed_v1";
+var LS_DISMISSED = "lnr_dismissed_v1";
+
+function esc(s){ return (s==null?"":String(s)).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function lsGet(k){ try { return JSON.parse(localStorage.getItem(k)||'{}'); } catch(e){ return {}; } }
+function lsSet(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+function stageClass(s){ s=(s||'').toLowerCase(); return ['opening','chatting','qualified','discovery','closing'].indexOf(s)>=0?s:'other'; }
+function fmtDate(iso){ if(!iso) return ''; var d=new Date(iso); return d.toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}); }
+function relTime(iso){ if(!iso) return ''; var d=new Date(iso), now=new Date(); var h=Math.round((now-d)/3.6e6); if(h<1) return 'just now'; if(h<24) return h+'h ago'; return Math.round(h/24)+'d ago'; }
+
+function showTab(which){
+  document.getElementById('pane-drafts').style.display = which==='drafts'?'':'none';
+  document.getElementById('pane-prospects').style.display = which==='prospects'?'':'none';
+  document.getElementById('tab-drafts').className = 'tab'+(which==='drafts'?' active':'');
+  document.getElementById('tab-prospects').className = 'tab'+(which==='prospects'?' active':'');
+}
+
+/* ---------- crypto: key comes from location.hash (base64url, 32 bytes) ---------- */
+function b64uToBytes(s){
+  s = s.replace(/-/g,'+').replace(/_/g,'/');
+  while (s.length % 4) s += '=';
+  var bin = atob(s), out = new Uint8Array(bin.length);
+  for (var i=0;i<bin.length;i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function b64ToBytes(s){
+  var bin = atob(s), out = new Uint8Array(bin.length);
+  for (var i=0;i<bin.length;i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function loadData(){
+  var keyStr = (location.hash||'').replace(/^#/,'').trim();
+  if (!keyStr) throw new Error("This link is missing its access key. Open the full bookmarked link (it ends with #...).");
+  var keyBytes;
+  try { keyBytes = b64uToBytes(keyStr); } catch(e){ throw new Error("The access key in the link is malformed."); }
+  if (keyBytes.length !== 32) throw new Error("The access key in the link is malformed.");
+  var res = await fetch('data.json?t=' + Date.now(), {cache:'no-store'});
+  if (!res.ok) throw new Error("Could not fetch dashboard data (HTTP " + res.status + ").");
+  var blob = await res.json();
+  var key = await crypto.subtle.importKey('raw', keyBytes, {name:'AES-GCM'}, false, ['decrypt']);
+  var pt;
+  try {
+    pt = await crypto.subtle.decrypt({name:'AES-GCM', iv: b64ToBytes(blob.iv)}, key, b64ToBytes(blob.ct));
+  } catch(e){ throw new Error("Could not decrypt the data. The link's key does not match — use the exact bookmarked link."); }
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+
+/* ---------- drafts pane ---------- */
+function mailtoFor(item, text){
+  var subject = "LN-APPROVE " + item.id + " " + (item.name||"");
+  var body = text + "\n\n----- do not edit below this line -----\nApproving draft for " + (item.name||item.id) + ". Anything below the line is ignored.";
+  return "mailto:" + APPROVE_EMAIL + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+}
+
+function renderDrafts(data){
+  var batch = data.drafts || {items:[]};
+  var items = batch.items || [];
+  var emailed = lsGet(LS_EMAILED), dismissed = lsGet(LS_DISMISSED);
+  // prune to current batch
+  var ids = {}; items.forEach(function(it){ ids[it.id]=true; });
+  Object.keys(emailed).forEach(function(k){ if(!ids[k]) delete emailed[k]; });
+  Object.keys(dismissed).forEach(function(k){ if(!ids[k]) delete dismissed[k]; });
+  lsSet(LS_EMAILED, emailed); lsSet(LS_DISMISSED, dismissed);
+
+  var runlabel = document.getElementById('runlabel');
+  if (batch.run_label || batch.run_date){ runlabel.style.display=''; runlabel.textContent = batch.run_label || ('Run: '+batch.run_date); }
+
+  var pendingEl = document.getElementById('pending');
+  var vis = items.filter(function(it){ return !dismissed[it.id]; });
+  var open = vis.filter(function(it){ return !emailed[it.id]; });
+  document.getElementById('pendingcount').textContent = open.length + ' to review';
+  document.getElementById('tabcount').textContent = open.length ? '('+open.length+')' : '';
+
+  if (!vis.length){
+    pendingEl.innerHTML = '<div class="empty">No drafts waiting for approval in the last morning batch.</div>';
+  } else {
+    pendingEl.innerHTML = vis.map(function(r){
+      var isEmailed = !!emailed[r.id];
+      return '<div class="card pendingcard'+(isEmailed?' emailed':'')+'" data-id="'+esc(r.id)+'">'
+        + '<div class="card-head">'
+        +   '<span class="name">'+(r.linkedin_url?'<a href="'+esc(r.linkedin_url)+'" target="_blank" rel="noopener">'+esc(r.name)+'</a>':esc(r.name))+'</span>'
+        +   '<span class="stage '+stageClass(r.stage)+'">'+esc(r.stage||'')+'</span>'
+        +   '<span class="when">'+esc(fmtDate(r.last_message_at))+'</span>'
+        + '</div>'
+        + (r.headline?'<div class="headline">'+esc(r.headline)+'</div>':'')
+        + '<div class="label">Their last message</div>'
+        + '<div class="theirmsg">'+esc(r.their_message||'')+'</div>'
+        + '<div class="label">'+(isEmailed?'Draft (approval email opened '+esc(fmtDate(emailed[r.id].ts))+')':'Draft (edit, then approve)')+'</div>'
+        + '<textarea class="draftedit" data-edit="'+esc(r.id)+'">'+esc(r.draft)+'</textarea>'
+        + '<div class="actions">'
+        +   '<button class="btn approve" data-approve="'+esc(r.id)+'">Approve via email</button>'
+        +   (isEmailed?'<span class="okmark">Sent? It reaches LinkNinja on the next hourly check.</span>':'<button class="btn dismiss" data-dismiss="'+esc(r.id)+'">Dismiss</button>')
+        +   (r.dashboard_url?'<a class="btn primary" href="'+esc(r.dashboard_url)+'" target="_blank" rel="noopener">Open in LinkNinja</a>':'')
+        + '</div>'
+        + (r.tags&&r.tags.length?'<div class="tags">'+r.tags.map(function(t){return '<span class="tag">'+esc(t)+'</span>';}).join('')+'</div>':'')
+        + '</div>';
+    }).join('');
+  }
+
+  pendingEl.onclick = function(ev){
+    var a = ev.target.closest('button[data-approve]');
+    if (a){
+      var id = a.getAttribute('data-approve');
+      var item = items.find(function(it){ return it.id===id; });
+      var ta = pendingEl.querySelector('textarea[data-edit="'+CSS.escape(id)+'"]');
+      var text = (ta && ta.value.trim()) || (item && item.draft) || '';
+      if (!text || !item) return;
+      var em = lsGet(LS_EMAILED); em[id] = {ts: new Date().toISOString()}; lsSet(LS_EMAILED, em);
+      window.location.href = mailtoFor(item, text);
+      renderDrafts(data);
+      return;
+    }
+    var d = ev.target.closest('button[data-dismiss]');
+    if (d){
+      var did = d.getAttribute('data-dismiss');
+      if (confirm('Dismiss this draft? It will not be sent.')){
+        var dm = lsGet(LS_DISMISSED); dm[did] = new Date().toISOString(); lsSet(LS_DISMISSED, dm);
+        renderDrafts(data);
+      }
+    }
+  };
+
+  // live section
+  var liveEl = document.getElementById('live');
+  var rows = data.live_drafts || [];
+  document.getElementById('livecount').textContent = rows.length;
+  if (!rows.length){
+    liveEl.innerHTML = '<div class="empty">No drafts currently saved in LinkNinja on active threads.</div>';
+  } else {
+    liveEl.innerHTML = rows.map(function(r){
+      return '<div class="card">'
+        + '<div class="card-head">'
+        +   '<span class="name">'+(r.linkedin_url?'<a href="'+esc(r.linkedin_url)+'" target="_blank" rel="noopener">'+esc(r.name)+'</a>':esc(r.name))+'</span>'
+        +   '<span class="stage '+stageClass(r.stage)+'">'+esc(r.stage||'')+'</span>'
+        +   '<span class="when">'+esc(fmtDate(r.last_message_at))+'</span>'
+        + '</div>'
+        + (r.headline?'<div class="headline">'+esc(r.headline)+'</div>':'')
+        + '<div class="label">Their last message</div>'
+        + '<div class="theirmsg">'+esc(r.their_message||'')+'</div>'
+        + '<div class="label">Draft in LinkNinja</div>'
+        + '<div class="draft">'+esc(r.draft)+'</div>'
+        + '<div class="actions">'
+        +   (r.dashboard_url?'<a class="btn primary" href="'+esc(r.dashboard_url)+'" target="_blank" rel="noopener">Open in LinkNinja</a>':'')
+        +   (r.linkedin_url?'<a class="btn" href="'+esc(r.linkedin_url)+'" target="_blank" rel="noopener">LinkedIn profile</a>':'')
+        + '</div>'
+        + (r.tags&&r.tags.length?'<div class="tags">'+r.tags.map(function(t){return '<span class="tag">'+esc(t)+'</span>';}).join('')+'</div>':'')
+        + '</div>';
+    }).join('');
+  }
+}
+
+/* ---------- prospects pane (same classification logic as the Cowork artifact) ---------- */
+var PAIN_KEYWORDS = ["next step","next chapter","unsure","not sure","don't know","unclear","stuck","crossroads","redundan","laid off","layoff","downsizing","restructur","pivoting","looking for","exploring","considering","thinking about","leadership","staff level","staff role","principal","transition","promotion","visibility","positioning","narrative","recruiter","not getting","referral","predictable","clients","burned out","overlooked","plateau","catch 22","catch-22","frustrat","worried","concern","struggl","help with","figure out"];
+var BUYING_KEYWORDS = ["call","chat ","book","calendar","pricing","price","cost","package","programme","program","how do you work","work with you","interested in","tell me more","proposal","sign up","enrol","enroll","let's talk","let us talk","when are you free","availability","coaching"];
+var DECLINE_KEYWORDS = ["not able to comment","wishing you all the best","not interested","no thank","not the right time","not looking","happy where i am","please remove","unsubscribe","stop messaging","not for me","don't reach out","no longer","best of luck","good luck with"];
+
+function hasKw(text, list){ if(!text) return null; var t=text.toLowerCase(); for(var i=0;i<list.length;i++){ if(t.includes(list[i])) return list[i].trim(); } return null; }
+function tagKeys(conv){ return ((conv.classification||{}).tags||conv.tags||[]).map(function(t){ return (t.key||t.name||t||"").toString().toLowerCase(); }); }
+function tierLabel(t){ return {1:"Buying signal",2:"Clear pain",3:"Draft ready",4:"Active chat"}[t]; }
+
+function classify(conv){
+  var cls = conv.classification||{}, act = conv.activity||{};
+  var stage = cls.stage||conv.stage;
+  var tags = tagKeys(conv);
+  var summary = cls.summary||"";
+  var preview = act.message_preview||conv.message_preview||"";
+  var headline = (conv.contact||{}).headline||"";
+  var hasDraft = !!(cls.draft_message && String(cls.draft_message).trim());
+  var myTurn = (act.awaiting_reply!=null)?act.awaiting_reply:conv.my_turn;
+  var fresh = (act.freshness||conv.freshness)==="fresh";
+  var isHot = tags.indexOf("hot")>=0, isWarm = tags.indexOf("warm")>=0, isCold = tags.indexOf("cold")>=0;
+  var textBlob = summary+" "+preview+" "+headline;
+  var advancedStage = ["qualified","discovery","closing"].indexOf(stage)>=0;
+  if (!advancedStage && hasKw(preview, DECLINE_KEYWORDS)) return null;
+  if (advancedStage || isHot){
+    var reason;
+    if (stage==="closing") reason = "In Closing — proposal/terms stage. Intent to work together already expressed.";
+    else if (stage==="discovery") reason = "In Discovery — a call has been suggested or the conversation moved into deep diagnosis.";
+    else if (stage==="qualified") reason = "Qualified — confirmed buying signal (need, authority, or timeline expressed in their own words).";
+    else reason = "Flagged hot in your pipeline — strong intent signal.";
+    var buy = hasKw(preview, BUYING_KEYWORDS);
+    if (buy) reason += " Their last message mentions “"+buy+"”.";
+    var score = stage==="closing"?100:stage==="discovery"?92:stage==="qualified"?85:80;
+    if (myTurn) score += 4;
+    if (isHot) score += 3;
+    return {tier:1, score:score, reason:reason};
+  }
+  var painHit = hasKw(textBlob, PAIN_KEYWORDS);
+  if (painHit && !isCold){
+    var reason2 = "Describes a need your coaching solves";
+    if (summary) reason2 += " — “"+(summary.length>160?summary.slice(0,157)+"…":summary)+"”";
+    else reason2 += " (signal: “"+painHit+"”).";
+    var score2 = 60; if (isWarm) score2+=6; if (myTurn) score2+=5;
+    if (headline.toLowerCase().includes("meta")) score2+=2;
+    return {tier:2, score:score2, reason:reason2};
+  }
+  if (hasDraft) return {tier:3, score:45+(myTurn?4:0)+(isWarm?3:0), reason:"A reply is already drafted and waiting to be reviewed and sent."};
+  if (stage==="chatting" && fresh && myTurn && !isCold){
+    var reason4 = "Active two-way conversation — they replied last and it's awaiting your response.";
+    if (summary) reason4 += " "+(summary.length>140?summary.slice(0,137)+"…":summary);
+    return {tier:4, score:25+(isWarm?6:0), reason:reason4};
+  }
+  return null;
+}
+
+function renderProspects(data){
+  var content = document.getElementById('content');
+  var buckets = data.prospects||{};
+  var closing = buckets.closing||[], discovery = buckets.discovery||[], qualified = buckets.qualified||[], chatting = buckets.chatting||[];
+  var seen = {}, all = [];
+  [].concat(closing, discovery, qualified, chatting).forEach(function(c){
+    var id = c.id || (c.contact||{}).person_id;
+    if (!id || seen[id]) return;
+    seen[id] = true;
+    var verdict = classify(c);
+    if (!verdict) return;
+    all.push({
+      id:id,
+      name:(c.contact||{}).name||c.name||"Unknown",
+      headline:(c.contact||{}).headline||"",
+      url:c.dashboard_url||((c.contact||{}).linkedin_url||"#"),
+      last:(c.activity||{}).last_message_at||c.last_message_at,
+      preview:(c.activity||{}).message_preview||c.message_preview||"",
+      tags:tagKeys(c),
+      hasDraft:!!((c.classification||{}).draft_message),
+      loc:(((c.contact||{}).enrichment)||{}).location||"",
+      tier:verdict.tier, score:verdict.score, reason:verdict.reason
+    });
+  });
+  var totalScanned = closing.length+discovery.length+qualified.length+chatting.length;
+  if (totalScanned===0){
+    content.innerHTML = '<div class="errbox">The last refresh returned no pipeline data. Check the morning task on your Mac.</div>';
+    return;
+  }
+  all.sort(function(a,b){ return b.score-a.score; });
+  var top = all.slice(0,20);
+  var counts = {1:0,2:0,3:0,4:0};
+  top.forEach(function(p){ counts[p.tier]++; });
+  ['c1','c2','c3','c4'].forEach(function(idr,i){ document.getElementById(idr).textContent = counts[i+1]; });
+  document.getElementById('summary').style.display = 'flex';
+  if (!top.length){
+    content.innerHTML = '<div class="empty">No hot prospects surfaced right now.</div>';
+  } else {
+    var html = "", lastTier = 0;
+    top.forEach(function(p,i){
+      if (p.tier!==lastTier){ html += '<div class="section-label">Tier '+p.tier+' · '+esc(tierLabel(p.tier))+'</div>'; lastTier = p.tier; }
+      var tagChips = p.tags.filter(function(t){ return t==='hot'||t==='warm'; }).map(function(t){ return '<span class="chip '+t+'">'+t+'</span>'; }).join('');
+      var draftChip = p.hasDraft?'<span class="chip draft">draft ready</span>':'';
+      html += '<div class="card pcard">'
+        + '<div class="rank">'+(i+1)+'</div>'
+        + '<div class="pbody">'
+        +   '<div class="card-head" style="align-items:center">'
+        +     '<span class="name"><a href="'+esc(p.url)+'" target="_blank" rel="noopener">'+esc(p.name)+'</a></span>'
+        +     '<span class="tier-badge tier-'+p.tier+'">'+esc(tierLabel(p.tier))+'</span>'
+        +   '</div>'
+        +   (p.headline?'<div class="headline">'+esc(p.headline)+(p.loc?' · '+esc(p.loc):'')+'</div>':'')
+        +   '<div class="reason">'+esc(p.reason)+'</div>'
+        +   (p.preview?'<div class="preview">'+esc(p.preview.slice(0,200))+(p.preview.length>200?'…':'')+'</div>':'')
+        +   '<div class="meta">'+(p.last?'<span>'+esc(relTime(p.last))+'</span>':'')+tagChips+draftChip+'</div>'
+        + '</div>'
+        + '<a class="open-btn" href="'+esc(p.url)+'" target="_blank" rel="noopener">Open chat →</a>'
+        + '</div>';
+    });
+    content.innerHTML = html;
+  }
+  var foot = document.getElementById('foot');
+  foot.style.display = 'block';
+  foot.innerHTML = 'Scanned '+totalScanned+' active conversations · '+all.length+' qualified as hot · showing top '+top.length+'. Tiers: 1 = explicit buying signal, 2 = clear pain/need, 3 = drafted reply waiting, 4 = recent active back-and-forth. Links open the conversation in LinkNinja.';
+}
+
+/* ---------- boot ---------- */
+(async function(){
+  try {
+    var data = await loadData();
+    var when = data.generated_at ? new Date(data.generated_at) : null;
+    document.getElementById('updated').textContent = when
+      ? 'Data refreshed ' + when.toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) + ' (updates every morning)'
+      : 'Data refresh time unknown';
+    renderDrafts(data);
+    renderProspects(data);
+  } catch(e){
+    var msg = '<div class="errbox">'+esc(e.message||e)+'</div>';
+    document.getElementById('pending').innerHTML = msg;
+    document.getElementById('content').innerHTML = msg;
+    document.getElementById('updated').textContent = '';
+    document.getElementById('livecount').textContent = '0';
+  }
+})();
+</script>
+</body>
+</html>
